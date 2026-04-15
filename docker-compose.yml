@@ -1,0 +1,53 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: pearlmetrics-db
+    environment:
+      POSTGRES_DB: pearlmetrics
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pearlmetrics"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: pearlmetrics-backend
+    environment:
+      PORT: 8080
+      CORS_ORIGIN: http://localhost:5173
+      DATABASE_URL: postgres://postgres:postgres@db:5432/pearlmetrics
+      ADMIN_ID: ADM-1001
+      ADMIN_EMAIL: admin@pearlmetrics.local
+      ADMIN_PASSWORD: Admin@123
+      CLIENT_ID: CLT-1001
+      CLIENT_EMAIL: client@pearlmetrics.local
+      CLIENT_PASSWORD: Client@123
+      TOKEN_TTL_HOURS: 12
+      JWT_SECRET: replace-this-with-a-long-random-secret-key
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: pearlmetrics-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
